@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>圖片配音影片</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#17181a);--ink:light-dark(#1b1c1e,#f1f2f3);--soft:light-dark(#5b5f66,#b0b4ba);--card:light-dark(#f4f5f6,#232528);--line:light-dark(#d3d6da,#43474d);--sun:light-dark(#f4f5f6,#1f2124);--red:#c81e1e;--redt:light-dark(#b31919,#ff8f80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:auto;padding:0 max(16px,4vw)}
+h1{font-size:clamp(28px,4.5vw,42px);font-weight:900;line-height:1.1;margin:0}h2{font-size:24px;font-weight:900;margin:0}p{margin:0}
+button,.btn,select{font:inherit;font-weight:500;min-height:44px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:8px 14px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+button:hover,.btn:hover{border-color:currentColor}button:disabled{opacity:.45;cursor:not-allowed}
+.main{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
+:focus-visible,.btn:focus-within{outline:3px solid #1769d2;outline-offset:2px}
+input[type=file]{position:absolute;opacity:0;width:1px;height:1px}.btn{position:relative}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--sun);color:var(--ink);padding:24px 0 30px}
+.top .wrap>p{margin:8px 0 18px;max-width:42em}
+.desk{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:24px}
+.stage{background:#141516;border-radius:12px;padding:12px;display:grid;gap:10px;align-content:start}
+.stage canvas{display:block;margin:auto;max-width:100%;max-height:56vh;border-radius:4px;background:#000}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.bar output{color:#f1f2f3;font-variant-numeric:tabular-nums;margin-left:auto}
+.set{background:var(--bg);color:var(--ink);border-radius:12px;padding:18px;display:grid;gap:12px;align-content:start}
+.set label.f{display:grid;grid-template-columns:5.5em minmax(0,1fr);align-items:center;gap:8px}.set select{width:100%;justify-content:start}
+.set input[type=range]{width:100%;height:44px;accent-color:var(--red)}
+.ck{display:flex;gap:18px;flex-wrap:wrap}.ck label{display:flex;align-items:center;gap:8px;min-height:44px}.ck input{width:20px;height:20px;accent-color:var(--red)}
+#note,#fmt{font-size:14px;color:var(--soft)}#msg{font-size:15px;font-weight:700;color:var(--redt)}
+@media(max-width:820px){.desk{grid-template-columns:minmax(0,1fr)}}
+</style>
+<style>
+#gate{min-height:100vh;background:var(--sun);color:var(--ink);display:grid;place-items:center;padding:24px}
+#gate .in{background:var(--bg);border-radius:14px;padding:clamp(24px,5vw,44px);max-width:460px;display:grid;gap:16px;box-shadow:0 2px 6px #0003}
+#gate .main{background:var(--red);color:#fff;border-color:var(--red)}
+#gateMsg{color:var(--redt);font-weight:700}#gate small{font-size:14px;color:var(--soft)}
+.who{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}.who span{margin-right:auto;overflow-wrap:anywhere}
+</style>
+<div id="gate"><div class="in"><h1>圖片配音影片</h1><p>匯入圖片、加上旁白和字幕，輸出成影片。</p>
+<button id="login" class="main">使用 Google 登入</button>
+<p id="gateMsg" role="status"></p><small>登入只用來確認身分。做好的影片要下載到電腦，還是存到 Google Drive，進去後再選。</small></div></div>
+<div id="app" hidden>
+<header class="top"><div class="wrap">
+<div class="who"><span id="me"></span><button id="logout">登出</button></div>
+<h1>圖片配音影片</h1>
+<p>匯入圖片，替每張圖寫一段旁白，就能試聽並匯出有字幕的影片。圖片和音檔只留在你的瀏覽器裡；只有按下「存到 Google Drive」時，影片才會傳到你的雲端硬碟。</p>
+<div class="desk">
+<div class="stage"><canvas id="cv" width="1280" height="720" role="img" aria-label="影片預覽"></canvas>
+<div class="bar"><button id="play" class="main">播放預覽</button><button id="stop" disabled>停止</button><output id="time"></output></div></div>
+<div class="set">
+<label class="f" for="ratio">畫面比例<select id="ratio"><option value="1280x720">16:9 橫式（YouTube）</option><option value="720x1280">9:16 直式（Shorts、Reels）</option><option value="1080x1080">1:1 方形</option></select></label>
+<label class="f" for="voice">試聽聲音<select id="voice"></select></label>
+<label class="f" for="rate"><span>語速 <b id="rateV">1.0</b></span><input id="rate" type="range" min="0.7" max="1.5" step="0.1" value="1"></label>
+<div class="ck"><label><input id="subs" type="checkbox" checked>顯示字幕</label><label><input id="move" type="checkbox" checked>畫面緩慢推近</label></div>
+<div class="bar"><label class="btn"><input id="music" type="file" accept="audio/*">加背景音樂</label><button id="noMusic" hidden>移除音樂</button></div>
+<label class="f" for="mvol" id="mvolL" hidden><span>音樂音量</span><input id="mvol" type="range" min="0" max="0.6" step="0.02" value="0.14"></label>
+<button id="exp" class="main">輸出 MP4 並下載到電腦</button><button id="expD" hidden>輸出並存到 Google Drive</button>
+<p id="fmt" hidden>這個瀏覽器只能輸出 WebM。要輸出 MP4，請用電腦版 Chrome 或 Edge。</p><p id="note"></p><p id="msg" role="status"></p>
+</div></div></div></header>
+
+<style>
+#done{padding:28px 0 0}#done .in{background:var(--card);border-radius:12px;padding:18px;display:grid;gap:12px}#done a{color:var(--redt)}#done video{max-width:100%;max-height:50vh;margin:auto;background:#000}
+.list{padding:32px 0 20px}.head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:8px}.head h2{margin-right:auto}
+#sample{color:var(--soft);font-size:15px;margin-bottom:6px}
+#drop{border:2px dashed var(--line);border-radius:12px;padding:22px;text-align:center;color:var(--soft);margin:12px 0}#drop.on{border-color:var(--red);color:var(--ink);background:var(--card)}
+.sc{display:grid;grid-template-columns:230px minmax(0,1fr);gap:18px;padding:18px 0;border-top:1.5px solid var(--line)}
+.mount{cursor:grab}.sc.up{box-shadow:0 -4px 0 var(--red)}.sc.dn{box-shadow:0 4px 0 var(--red)}
+.sc.now .mount{outline:3px solid var(--red)}
+.mount{background:var(--card);border-radius:10px;padding:16px 16px 8px;box-shadow:0 1px 3px #0004;align-self:start;text-align:center;font-weight:700;font-size:14px}
+.mount img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:3px;margin-bottom:6px}
+.sc textarea{width:100%;font:inherit;min-height:96px;resize:vertical;padding:12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.st{font-size:14px;color:var(--soft);margin-top:4px;overflow-wrap:anywhere}
+@media(max-width:600px){.sc{grid-template-columns:minmax(0,1fr)}.mount{max-width:230px}}
+</style>
+<main class="wrap">
+<section id="done" hidden><div class="in"><h2>影片完成</h2><video id="vid" controls playsinline></video><div class="bar"><button id="save" class="main">下載到電腦</button><button id="drive" hidden>存到 Google Drive</button><span id="saveMsg"></span></div><p id="driveMsg" role="status"></p><p><a id="driveLink" href="https://drive.google.com/drive/my-drive" target="_blank" rel="noopener" hidden>開啟我的 Google Drive</a></p></div></section>
+<section class="list">
+<div class="head"><h2>圖片與旁白</h2><label class="btn main"><input id="imgs" type="file" accept="image/*" multiple>匯入圖片</label><label class="btn"><input id="auds" type="file" accept="audio/*" multiple>批次加音檔</label><button id="srt">複製 SRT 字幕</button></div>
+<p id="sample" hidden>目前是示範內容，匯入你的圖片後會自動取代。</p>
+<div id="drop">也可以把圖片拖到這裡。圖片會依上傳順序排列，之後可以拖曳縮圖，或按「上移」「下移」調整。</div>
+<div class="bar" id="undoBar" hidden><span>已刪除一張圖片</span><button id="undo">復原</button></div>
+<div id="list"></div>
+</section>
+</main>
+<style>
+.how{background:var(--card);padding:32px 0 40px;margin-top:24px}.how ol{margin:12px 0 0;padding-left:1.4em;max-width:44em}.how li{margin:8px 0}.how a{color:var(--redt)}
+</style>
+<section class="how"><div class="wrap"><h2>怎麼讓匯出的影片有旁白</h2>
+<ol><li>在每張圖下方寫好旁白，按「試聽」檢查念法。試聽用的是你裝置內建的語音，瀏覽器不允許把它錄進影片。</li>
+<li>按「複製旁白」，貼到 TTS 工具（例如 <a href="https://ttsmaker.com/zh-hk" target="_blank" rel="noopener">TTSMaker</a>）產生 MP3。</li>
+<li>按「加音檔」放回同一張圖。一次有很多檔案時，把檔名編成 1、2、3，再用「批次加音檔」依序配對。</li>
+<li>按「輸出 MP4 並下載到電腦」或「輸出並存到 Google Drive」。輸出時間和影片長度相同，過程中請讓這個分頁保持在最前面。</li></ol></div></section>
+</div>
+
+<script>
+/* ===== 網站設定：貼上你的 Google OAuth 用戶端 ID ===== */
+const GOOGLE_CLIENT_ID = '';
+</script>
+<script src="https://accounts.google.com/gsi/client" async></script>
+<script>
+{
+const $=i=>document.getElementById(i),DRIVE='https://www.googleapis.com/auth/drive.file',API='https://www.googleapis.com/';
+let token='',exp=0,email='',ready;const mcpReady=new Promise(r=>ready=r);
+/* 向 Google 要求權限：進站只要身分，存到 Drive 時才要 Drive 權限 */
+function ask(scope,ok,bad){if(!window.google?.accounts?.oauth2)return bad('Google 登入還在載入，請稍等幾秒再按一次。');
+ google.accounts.oauth2.initTokenClient({client_id:GOOGLE_CLIENT_ID,scope,login_hint:email||undefined,include_granted_scopes:false,error_callback:()=>bad('Google 視窗已關閉或被瀏覽器擋下，請再試一次。'),callback:t=>t.error?bad('沒有完成授權，請再試一次。'):ok(t)}).requestAccessToken()}
+$('login').onclick=()=>{const bad=x=>$('gateMsg').textContent=x;bad('');if(!GOOGLE_CLIENT_ID)return bad('網站還在設定中，暫時無法登入。');
+ ask('openid email profile',async t=>{try{const r=await fetch(API+'oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+t.access_token}});if(!r.ok)throw 0;email=(await r.json()).email;$('me').textContent='已登入：'+email;enter();ready(drive)}catch{bad('無法讀取登入資料，請再試一次。')}},bad)};
+function enter(){$('gate').hidden=true;$('app').hidden=false}
+const drive={listTools:async()=>({servers:[],fileArgs:true}),async callTool(_,__,i){const b=i.base64Content.$file.data;
+ const s=await fetch(API+'upload/drive/v3/files?uploadType=resumable&fields=id',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json; charset=UTF-8','X-Upload-Content-Type':i.contentMimeType},body:JSON.stringify({name:i.title})});
+ if(s.status===401){exp=0;throw{code:'needs_reauth'}}const url=s.headers.get('Location');if(!s.ok||!url)throw{code:s.status===403?'blocked_by_policy':'upstream_error'};
+ await new Promise((y,n)=>{const x=new XMLHttpRequest();x.open('PUT',url);x.upload.onprogress=e=>{if(e.lengthComputable)$('driveMsg').textContent='正在存到 Google Drive：'+Math.round(e.loaded/e.total*100)+'%，請不要關閉頁面。'};x.onload=()=>x.status<300?y():n({code:'upstream_error'});x.onerror=()=>n({code:'upstream_error'});x.send(b)});return{payload:{}}}};
+const downloads={async save({filename,data}){const a=document.createElement('a'),u=URL.createObjectURL(data);a.href=u;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4);return{status:'saved'}}};
+window.claude={use:n=>n==='mcp'?mcpReady:Promise.resolve(n==='downloads'?downloads:null)};
+window.site={fresh:s=>Date.now()+s*1000+12e4<exp,auth:(ok,bad)=>ask(DRIVE,t=>{if(!google.accounts.oauth2.hasGrantedAllScopes(t,DRIVE))return bad('沒有允許 Google Drive 權限，影片無法存過去。你仍然可以下載到電腦。');token=t.access_token;exp=Date.now()+t.expires_in*1000;ok()},bad)};
+$('logout').onclick=()=>location.reload();
+}
+</script>
+<script>
+{
+const $=i=>document.getElementById(i),cv=$('cv'),g=cv.getContext('2d'),synth=window.speechSynthesis;
+let scenes=[],music=null,sample=true,run=0,busy=false,cur=null,ac=null,removed=null,result=null,voices=[],uid=1,wantVoice='',dl=null;
+const FIELDS=['ratio','rate','subs','move','mvol'],MAXB=Infinity;
+let mcp=null,sending=false;
+const audio=()=>ac||(ac=new (window.AudioContext||window.webkitAudioContext)());
+const say=t=>$('msg').textContent=t||'';
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* text and timing */
+const tokens=s=>s.match(/[\x21-\x7e]+|[^\x21-\x7e]/g)||[];
+const weight=s=>tokens(s).reduce((n,t)=>n+(/^[A-Za-z]/.test(t)?2:/\s/.test(t)?0:t.length),0);
+function phrases(s){const out=[];for(const p of s.match(/[^。！？!?；;，\n]+[。！？!?；;，\n]*/g)||[]){if(!p.trim())continue;const l=out.length-1;if(l>=0&&!/[。！？!?；;\n]\s*$/.test(out[l])&&weight(out[l]+p)<=16)out[l]+=p;else out.push(p)}
+ return out.flatMap(p=>{const r=[];let b='';for(const t of tokens(p)){if(weight(b+t)>30){r.push(b);b=''}b+=t}if(b.trim())r.push(b);return r})}
+const est=s=>Math.max(.8,weight(s)/(4.2*+$('rate').value));
+const dur=s=>s.buf?s.buf.duration+.4:s.text.trim()?phrases(s.text).reduce((n,p)=>n+est(p),0)+.4:3;
+const clean=s=>s.trim().replace(/[。，；;、]+$/,'');
+const fmt=t=>{t=Math.round(t);return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
+function cues(s){const ps=phrases(s.text),L=dur(s)-.4,sum=ps.reduce((n,p)=>n+weight(p),0)||1;let a=0;return ps.map(p=>{const b=a+L*weight(p)/sum,c={a,b,t:clean(p)};a=b;return c})}
+
+/* drawing */
+function pic(s,p,alpha){if(!s||!s.bmp)return;const W=cv.width,H=cv.height,b=s.bmp,iw=b.width,ih=b.height;g.globalAlpha=alpha;
+ const cover=Math.max(W/iw,H/ih),fit=Math.min(W/iw,H/ih),z=$('move').checked?1+.06*Math.min(1,p):1;
+ const put=k=>g.drawImage(b,(W-iw*k)/2,(H-ih*k)/2,iw*k,ih*k);
+ if(cover/fit<1.35)put(cover*z);else{put(cover);g.fillStyle='rgba(15,12,6,.78)';g.fillRect(0,0,W,H);put(fit*(z-(z>1?.0:0)))}
+ g.globalAlpha=1}
+function caption(t){if(!t||!$('subs').checked)return;const W=cv.width,H=cv.height,f=Math.round(Math.min(W,H)*.062);g.font=`700 ${f}px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif`;g.textAlign='center';g.textBaseline='middle';
+ const L=[];let l='';for(const k of tokens(t)){if(l&&g.measureText(l+k).width>W*.86){L.push(l.trim());l=''}l+=k}if(l.trim())L.push(l.trim());
+ const lh=f*1.35,y0=H*(H>W?.8:.91)-lh*(L.length-1);g.fillStyle='rgba(0,0,0,.85)';g.fillRect(0,y0-lh*.62,W,lh*(L.length-1)+lh*1.24);
+ L.forEach((x,i)=>{const y=y0+i*lh;g.fillStyle='#fff';g.fillText(x,W/2,y)})}
+function draw(){g.fillStyle='#141516';g.fillRect(0,0,cv.width,cv.height);
+ if(cur){const e=(performance.now()-cur.t0)/1000,a=Math.min(1,e/.4);if(a<1&&cur.prev)pic(cur.prev,1,1);pic(cur.s,e/cur.len,cur.prev?a:1);
+  let t=cur.text;if(cur.cues){const c=cur.cues.find(c=>e>=c.a&&e<c.b);t=c?c.t:''}caption(t);
+  const total=scenes.reduce((n,s)=>n+dur(s),0);$('time').textContent=fmt(Math.min(total,cur.base+e))+' / '+fmt(total)}
+ else{const s=scenes[0];if(s){pic(s,0,1);caption(clean(phrases(s.text)[0]||''))}else{g.fillStyle='#f1f2f3';g.font='500 36px "Noto Sans TC",sans-serif';g.textAlign='center';g.fillText('請先匯入圖片',cv.width/2,cv.height/2)}
+  $('time').textContent='約 '+fmt(scenes.reduce((n,s)=>n+dur(s),0))}}
+
+/* speech */
+function loadVoices(){if(!synth){$('voice').innerHTML='<option>此瀏覽器不支援試聽</option>';return}
+ const rank=v=>/^zh[-_]TW/i.test(v.lang)?0:/^zh/i.test(v.lang)?1:/^en/i.test(v.lang)?2:3;voices=synth.getVoices().slice().sort((a,b)=>rank(a)-rank(b));
+ $('voice').replaceChildren(...(voices.length?voices.map(v=>new Option(v.name+'（'+v.lang+'）',v.voiceURI)):[new Option('裝置預設聲音','')]));
+ if(wantVoice&&voices.some(v=>v.voiceURI===wantVoice))$('voice').value=wantVoice}
+function speak(t,id){return new Promise(res=>{if(!synth)return setTimeout(res,est(t)*1000);
+ const u=new SpeechSynthesisUtterance(t),v=voices.find(v=>v.voiceURI===$('voice').value);if(v)u.voice=v;u.lang=v?v.lang:'zh-TW';u.rate=+$('rate').value;
+ let fin=false;const t0=performance.now(),end=()=>{if(fin)return;fin=true;clearTimeout(k);clearInterval(w);res()};
+ const k=setTimeout(end,(est(t)*3+4)*1000),w=setInterval(()=>{if(id!==run)end()},80);
+ u.onend=end;u.onerror=e=>{if(id===run&&!/interrupted|canceled/.test(e.error)){say('這台裝置無法念出這段文字，請換一個試聽聲音。');setTimeout(end,Math.max(0,est(t)*1000-(performance.now()-t0)))}else end()};window._u=u;synth.speak(u)})}
+
+/* player */
+function state(on){busy=on;$('play').disabled=$('exp').disabled=$('expD').disabled=on||!scenes.length;$('stop').disabled=!on;document.querySelectorAll('#list button,#list textarea,#list input,.head input,.set select,#undo,#music').forEach(e=>e.disabled=on);if(!on)marks()}
+function halt(){run++;if(synth)synth.cancel()}
+const until=async(t,id)=>{while(performance.now()<t&&id===run)await wait(Math.min(40,Math.max(1,t-performance.now())))};
+async function perform(list,rec){
+ const id=++run;state(true);const a=audio();await a.resume();const nodes=[],outs=[a.destination].concat(rec?[rec]:[]);
+ const src=(buf,vol,loop)=>{const s=a.createBufferSource(),v=a.createGain();s.buffer=buf;s.loop=!!loop;v.gain.value=vol;s.connect(v);outs.forEach(o=>v.connect(o));s.start();nodes.push(s);return v};
+ let mg=null;if(music&&list.length>1||music&&rec)mg=src(music.buf,+$('mvol').value,true);
+ const mv=()=>{if(mg)mg.gain.value=+$('mvol').value};$('mvol').addEventListener('input',mv);
+ const tick=setInterval(draw,33);let prev=null,base=0;
+ for(const s of list){if(id!==run)break;const len=dur(s);cur={s,prev,t0:performance.now(),len,base,text:''};
+  document.querySelectorAll('.sc').forEach(e=>e.classList.toggle('now',+e.dataset.id===s.id));
+  if(s.buf||rec||!s.text.trim()){cur.cues=cues(s);if(s.buf)src(s.buf,1);await until(cur.t0+len*1000,id)}
+  else{for(const p of phrases(s.text)){if(id!==run)break;cur.text=clean(p);await speak(p,id)}await until(performance.now()+350,id)}
+  prev=s;base+=len}
+ const ok=id===run;clearInterval(tick);nodes.forEach(n=>{try{n.stop()}catch{}});$('mvol').removeEventListener('input',mv);
+ document.querySelectorAll('.now').forEach(e=>e.classList.remove('now'));cur=null;state(false);if(!rec)draw();return ok}
+$('play').onclick=()=>{say();perform(scenes)};
+$('stop').onclick=()=>{halt();say('已停止。')};
+
+/* export */
+const rate=to=>{const t=scenes.reduce((n,s)=>n+dur(s),0)||1;return 6e6};
+const makeVideo=async to=>{
+ if(!window.MediaRecorder||!cv.captureStream)return say('這個瀏覽器不支援匯出，請改用電腦版 Chrome 或 Edge。');
+ const type=['video/mp4;codecs=avc1.64002A,mp4a.40.2','video/mp4;codecs=avc1.42E01F,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
+ if(!type)return say('這個瀏覽器不支援匯出，請改用電腦版 Chrome 或 Edge。');
+ let r;try{await document.fonts.load('700 40px "Noto Sans TC"',scenes.map(s=>s.text).join('')).catch(()=>{});
+  const dest=audio().createMediaStreamDestination(),st=new MediaStream([...cv.captureStream(30).getVideoTracks(),...dest.stream.getAudioTracks()]),parts=[];
+  r=new MediaRecorder(st,{mimeType:type,videoBitsPerSecond:rate(to),audioBitsPerSecond:192e3});r.ondataavailable=e=>{if(e.data.size)parts.push(e.data)};
+  const ended=new Promise(res=>r.onstop=res);let failed=false;r.onerror=()=>{failed=true;halt()};
+  const hid=()=>{if(document.hidden)say('請回到這個分頁，切到背景會讓影片卡頓。')};document.addEventListener('visibilitychange',hid);
+  $('done').hidden=true;say('匯出中，請保持這個分頁在最前面。');draw();r.start(1000);
+  const ok=await perform(scenes,dest);document.removeEventListener('visibilitychange',hid);if(r.state!=='inactive')r.stop();await ended;st.getTracks().forEach(t=>t.stop());draw();
+  if(failed)return say('匯出失敗，請重試，或改用電腦版 Chrome。');if(!ok)return say('已取消匯出。');
+  const ext=type.includes('mp4')?'mp4':'webm';if(result)URL.revokeObjectURL(result.url);const blob=new Blob(parts,{type:type.split(';')[0]});result={blob,ext,url:URL.createObjectURL(blob)};
+  $('vid').src=result.url;$('done').hidden=false;$('saveMsg').textContent=ext.toUpperCase()+'，'+(blob.size/1048576).toFixed(1)+' MB';$('driveLink').hidden=true;$('drive').disabled=false;$('driveMsg').textContent=mcp&&blob.size>MAXB?'這支影片超過 16 MB，無法直接存到 Drive。請按「下載到電腦」，再把檔案拖進 Drive。':'';if(blob.size>MAXB)$('drive').disabled=true;say('影片完成。重新整理後這裡的影片會消失。');$('done').scrollIntoView({block:'start'});
+  if(to==='drive'){if(blob.size<=MAXB)$('drive').click()}else $('save').click()
+ }catch(e){halt();state(false);say('匯出失敗：'+(e.message||e))}};
+$('save').onclick=async()=>{if(!result)return;const m=$('saveMsg');if(!dl)dl=await window.claude?.use?.('downloads');if(!dl){m.textContent='無法下載，請重新整理頁面。';return}
+ try{await dl.save({filename:'我的配音影片.'+result.ext,data:result.blob});m.textContent='已交給瀏覽器儲存。'}catch(e){m.textContent=e.code==='declined'?'已取消儲存。':e.code==='rate_limited'?'請稍等一下再按一次。':'無法儲存，請改用電腦瀏覽器開啟此頁。'}};
+const b64=b=>new Promise((y,n)=>{const r=new FileReader();r.onload=()=>y(r.result.split(',')[1]);r.onerror=n;r.readAsDataURL(b)});
+$('drive').onclick=async()=>{if(!result||!mcp||sending)return;if(!window.site.fresh(60))return window.site.auth(()=>$('drive').click(),x=>$('driveMsg').textContent=x);const m=$('driveMsg'),v=result;sending=true;$('drive').disabled=$('exp').disabled=$('expD').disabled=true;$('driveLink').hidden=true;m.textContent='正在存到 Google Drive，請不要關閉頁面。';let again=true;
+ try{const d=new Date(),q=n=>String(n).padStart(2,'0'),type='video/'+v.ext,day=d.getFullYear()+'-'+q(d.getMonth()+1)+'-'+q(d.getDate())+' '+q(d.getHours())+q(d.getMinutes())+q(d.getSeconds());
+  const can=(await mcp.listTools()).fileArgs===true;if(!can&&v.blob.size>7e5)throw{code:'no_route'};
+  const body=can?{$file:{data:v.blob,name:'video.'+v.ext,type}}:await b64(v.blob);
+  await mcp.callTool('Google Drive','create_file',{title:'配音影片 '+day+'.'+v.ext,base64Content:body,contentMimeType:type,disableConversionToGoogleType:true});
+  m.textContent='已存到你的 Google Drive「我的雲端硬碟」，檔名是「配音影片 '+day+'.'+v.ext+'」。';$('driveLink').hidden=false;again=false}
+ catch(e){const c=e&&e.code,T={needs_reauth:'Google Drive 的授權已過期，請再按一次「存到 Google Drive」。',server_not_connected:'還沒有連接 Google Drive，請到 Claude 的連接器設定連接。',selection_required:'你有多個 Google Drive 連接器，請先選擇要用哪一個。',not_in_manifest:'你沒有允許這個頁面使用 Google Drive。',approval_required:'需要你同意才能存到 Google Drive，請再按一次並選擇允許。',blocked_by_policy:'目前無法使用 Google Drive 的上傳功能。',no_route:'這個檢視畫面無法傳送影片檔。',capability_disabled:'這個檢視畫面無法傳送影片檔。',bad_request:'Google Drive 不接受這個檔案。'};
+  if(T[c])m.textContent=T[c]+'也可以先按「下載到電腦」，再把檔案拖進 Drive。';else{m.textContent='沒有收到存檔成功的回覆。請先到 Google Drive 看看檔案是否已經存好，再決定要不要重試。';$('driveLink').hidden=false}}
+ sending=false;$('exp').disabled=$('expD').disabled=busy||!scenes.length;$('drive').disabled=!again&&result===v};
+window.claude?.use?.('mcp').then(x=>{mcp=x;$('drive').hidden=$('expD').hidden=!x}).catch(()=>{});
+window.claude?.use?.('downloads').then(d=>dl=d).catch(()=>{});
+const copy=async(t,b)=>{const o=b.textContent;try{await navigator.clipboard.writeText(t);b.textContent='已複製'}catch{b.textContent='無法複製'}setTimeout(()=>b.textContent=o,1400)};
+$('srt').onclick=e=>{const T=t=>{const m=Math.round(t*1000),p=(n,l=2)=>String(n).padStart(l,'0');return p(Math.floor(m/36e5))+':'+p(Math.floor(m/6e4)%60)+':'+p(Math.floor(m/1e3)%60)+','+p(m%1e3,3)};let b=0,n=0,o='';for(const s of scenes){for(const c of cues(s))o+=++n+'\n'+T(b+c.a)+' --> '+T(b+c.b)+'\n'+c.t+'\n\n';b+=dur(s)}copy(o,e.currentTarget)};
+
+$('exp').onclick=()=>makeVideo('pc');$('expD').onclick=()=>{const go=()=>makeVideo('drive');say();if(window.site.fresh(scenes.reduce((n,s)=>n+dur(s),0)))go();else window.site.auth(go,say)};
+if(window.MediaRecorder&&!MediaRecorder.isTypeSupported('video/mp4')){$('exp').textContent='輸出影片並下載到電腦';$('fmt').hidden=false}
+
+/* scenes */
+async function toScene(file,text=''){const im=new Image(),u=URL.createObjectURL(file);try{im.src=u;await im.decode()}finally{URL.revokeObjectURL(u)}
+ const k=Math.min(1,1920/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*k));c.height=Math.max(1,Math.round(im.naturalHeight*k));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);
+ const img=await new Promise(r=>c.toBlob(r,'image/jpeg',.92));return{id:uid++,bmp:c,img,url:URL.createObjectURL(img),text}}
+const decode=async f=>audio().decodeAudioData(await f.arrayBuffer());
+let drag=null;const byName=fs=>[...fs].sort((a,b)=>a.name.localeCompare(b.name,'zh-Hant',{numeric:true}));
+async function addImages(fs){if(busy)return;const good=[],bad=[];say('讀取圖片中…');for(const f of fs){try{good.push(await toScene(f))}catch{bad.push(f.name)}}
+ if(good.length){if(sample){scenes=[];sample=false}scenes.push(...good)}say(bad.length?'無法讀取：'+bad.join('、')+'。請改用 JPG 或 PNG。':'');render();store()}
+async function setAudio(s,f){try{s.buf=await decode(f);s.aud=f;s.aname=f.name||s.aname;return true}catch{say('無法讀取音檔「'+f.name+'」，請改用 MP3 或 WAV。');return false}}
+$('imgs').onchange=async e=>{const f=[...e.target.files];e.target.value='';if(f.length)await addImages(f)};
+$('auds').onchange=async e=>{const f=byName(e.target.files);e.target.value='';say();let n=0;for(let i=0;i<Math.min(f.length,scenes.length);i++)if(await setAudio(scenes[i],f[i]))n++;render();store();if(n&&!$('msg').textContent)say('已依檔名順序加入 '+n+' 個音檔'+(f.length>scenes.length?'，多出的 '+(f.length-scenes.length)+' 個沒有使用':'')+'。')};
+$('music').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{music={buf:await decode(f),blob:f};say('已加入背景音樂：'+f.name)}catch{say('無法讀取這個音樂檔，請改用 MP3 或 WAV。')}marks();store()};
+$('noMusic').onclick=()=>{music=null;say();marks();store()};
+for(const ev of['dragover','drop','dragleave'])document.addEventListener(ev,e=>{if(drag||!e.dataTransfer?.types.includes('Files'))return;if(ev!=='dragleave')e.preventDefault();$('drop').classList.toggle('on',ev==='dragover');if(ev==='drop'){const f=[...e.dataTransfer.files].filter(f=>f.type.startsWith('image/'));if(f.length)addImages(f)}});
+function status(s){return s.buf?'音檔：'+(s.aname||'已加入')+'（'+s.buf.duration.toFixed(1)+' 秒）':s.text.trim()?'尚未加音檔，匯出時這段只有字幕（約 '+dur(s).toFixed(0)+' 秒）':'沒有旁白，畫面停留 3 秒'}
+function marks(){const m=scenes.map((s,i)=>s.text.trim()&&!s.buf?i+1:0).filter(Boolean);
+ $('note').textContent=!scenes.length?'匯入圖片後就能匯出。':m.length?'第 '+m.join('、')+' 張還沒有音檔，匯出後這幾段沒有旁白聲音。':'可以匯出了。匯出時間約 '+fmt(scenes.reduce((n,s)=>n+dur(s),0))+'。';
+ $('noMusic').hidden=$('mvolL').hidden=!music;$('sample').hidden=!sample;$('undoBar').hidden=!removed;$('play').disabled=$('exp').disabled=$('expD').disabled=busy||!scenes.length;$('srt').disabled=!scenes.length;$('rateV').textContent=(+$('rate').value).toFixed(1);
+ document.querySelectorAll('.sc').forEach(e=>{const s=scenes.find(s=>s.id===+e.dataset.id);if(s)e.querySelector('.st').textContent=status(s)});if(!busy)draw()}
+function render(){$('list').replaceChildren(...scenes.map((s,i)=>{const d=document.createElement('div');d.className='sc';d.dataset.id=s.id;
+ d.innerHTML=`<div class="mount" draggable="true" title="拖曳來調整順序"><img draggable="false" alt="第 ${i+1} 張圖片">第 ${i+1} 張</div><div><textarea id="t${s.id}" aria-label="第 ${i+1} 張的旁白" placeholder="輸入這張圖的旁白，用口語短句比較自然"></textarea><p class="st"></p><div class="acts"><button data-a="hear">試聽</button><button data-a="copy">複製旁白</button><label class="btn"><input type="file" accept="audio/*" aria-label="為第 ${i+1} 張加音檔">${s.buf?'換音檔':'加音檔'}</label>${s.buf?'<button data-a="mute">移除音檔</button>':''}<button data-a="up" ${i?'':'disabled'}>上移</button><button data-a="down" ${i<scenes.length-1?'':'disabled'}>下移</button><button data-a="del">刪除</button></div></div>`;
+ const m=d.querySelector('.mount'),below=e=>{const b=d.getBoundingClientRect();return e.clientY>b.top+b.height/2},clear=()=>document.querySelectorAll('.up,.dn').forEach(x=>x.classList.remove('up','dn'));
+ m.ondragstart=e=>{if(busy)return e.preventDefault();drag=s;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain','');d.style.opacity=.5};m.ondragend=()=>{drag=null;d.style.opacity='';clear()};
+ d.ondragover=e=>{if(!drag)return;e.preventDefault();clear();if(drag!==s)d.classList.add(below(e)?'dn':'up')};
+ d.ondrop=e=>{if(!drag)return;e.preventDefault();const x=drag,after=below(e);drag=null;clear();if(x!==s){scenes.splice(scenes.indexOf(x),1);scenes.splice(scenes.indexOf(s)+(after?1:0),0,x);store()}render()};
+ d.querySelector('img').src=s.url;const t=d.querySelector('textarea');t.value=s.text;t.oninput=()=>{s.text=t.value;marks();store()};
+ d.querySelector('input').onchange=async e=>{const f=e.target.files[0];if(!f)return;say();await setAudio(s,f);render();store()};
+ d.onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a,j=scenes.indexOf(s);
+  if(a==='hear'){say();if(s.text.trim()||s.buf)perform([s]);else say('請先輸入旁白。');return}
+  if(a==='copy')return copy(s.text,b);
+  if(a==='mute'){s.buf=s.aud=s.aname=null}
+  if(a==='up'||a==='down'){const k=j+(a==='up'?-1:1);[scenes[j],scenes[k]]=[scenes[k],scenes[j]]}
+  if(a==='del'){removed={s,j};scenes.splice(j,1)}
+  render();store()};return d}));marks()}
+$('undo').onclick=()=>{if(removed){scenes.splice(removed.j,0,removed.s);removed=null;render();store()}};
+function size(){const[w,h]=$('ratio').value.split('x');cv.width=w;cv.height=h}
+for(const i of FIELDS)$(i).addEventListener('input',()=>{if(i==='ratio')size();marks();store()});
+$('voice').onchange=()=>{wantVoice=$('voice').value;store()};
+
+/* saved in this browser */
+const DB=()=>new Promise((y,n)=>{const r=indexedDB.open('photo-voice-video',1);r.onupgradeneeded=()=>r.result.createObjectStore('p');r.onsuccess=()=>y(r.result);r.onerror=()=>n(r.error)});
+let tm;function store(){clearTimeout(tm);tm=setTimeout(async()=>{try{const set={};FIELDS.forEach(i=>set[i]=$(i).type==='checkbox'?$(i).checked:$(i).value);
+ const v={sample,set,wantVoice,music:music&&music.blob,scenes:scenes.map(s=>({img:s.img,text:s.text,aud:s.aud||null,aname:s.aname||''}))};const d=await DB();const t=d.transaction('p','readwrite');t.objectStore('p').put(v,'v1');t.oncomplete=()=>d.close()}catch{}},300)}
+async function load(){try{const d=await DB();const v=await new Promise((y,n)=>{const r=d.transaction('p').objectStore('p').get('v1');r.onsuccess=()=>y(r.result);r.onerror=n});d.close();if(!v)return false;
+ for(const[i,x]of Object.entries(v.set||{}))if($(i)){if($(i).type==='checkbox')$(i).checked=x;else $(i).value=x}wantVoice=v.wantVoice||'';
+ if(v.sample)await demo(v.scenes.map(s=>s.text));else{for(const s of v.scenes){const n=await toScene(s.img,s.text);if(s.aud){try{n.buf=await decode(s.aud);n.aud=s.aud;n.aname=s.aname}catch{}}scenes.push(n)}sample=false}
+ if(v.music)try{music={buf:await decode(v.music),blob:v.music}}catch{}return true}catch{scenes=[];return false}}
+async function demo(texts){const T=texts||['天還沒亮，我們就出發了。山頂的第一道光，值得早起。','中午走到海邊，風很大，浪也很藍。','晚上回到城市，燈一盞一盞亮起來。今天，就到這裡。'];
+ const P=[x=>{const s=x.createLinearGradient(0,0,0,720);s.addColorStop(0,'#f2765a');s.addColorStop(1,'#ffd98a');x.fillStyle=s;x.fillRect(0,0,1280,720);x.fillStyle='#fff3c9';x.beginPath();x.arc(800,330,95,0,7);x.fill();[['#c95f5a',390,120,.006],['#8b3f52',480,95,.008],['#4a2540',590,70,.011]].forEach(([c,y,h,f],n)=>{x.fillStyle=c;x.beginPath();x.moveTo(0,720);for(let i=0;i<=1280;i+=8)x.lineTo(i,y-Math.abs(Math.sin(i*f+n*1.3))*h-Math.sin(i*.03+n)*8);x.lineTo(1280,720);x.fill()})},
+ x=>{const s=x.createLinearGradient(0,0,0,340);s.addColorStop(0,'#58b7e8');s.addColorStop(1,'#d6f1f7');x.fillStyle=s;x.fillRect(0,0,1280,720);['#1673a8','#2089b8','#36a5c6','#7fd0d8'].forEach((c,n)=>{x.fillStyle=c;x.beginPath();x.moveTo(0,720);for(let i=0;i<=1280;i+=8)x.lineTo(i,330+n*62+Math.sin(i*.012+n*2)*(4+n*4));x.lineTo(1280,720);x.fill()});x.fillStyle='#f3dca6';x.beginPath();x.moveTo(0,720);x.lineTo(0,650);x.quadraticCurveTo(600,560,1280,690);x.lineTo(1280,720);x.fill();x.fillStyle='#fff';x.beginPath();x.moveTo(860,180);x.lineTo(860,325);x.lineTo(760,325);x.fill();x.fillStyle='#c81e1e';x.beginPath();x.moveTo(750,335);x.lineTo(930,335);x.lineTo(900,365);x.lineTo(780,365);x.fill()},
+ x=>{const s=x.createLinearGradient(0,0,0,720);s.addColorStop(0,'#10203f');s.addColorStop(1,'#46507e');x.fillStyle=s;x.fillRect(0,0,1280,720);x.fillStyle='#f7edc8';x.beginPath();x.arc(1020,140,48,0,7);x.fill();for(let n=0;n<2;n++)for(let i=0;i<13;i++){const h=170+((i*97+n*53)%230)+(1-n)*90,w=112,X=i*105-30+n*40;x.fillStyle=n?'#0b1428':'#24325a';x.fillRect(X,720-h,w,h);x.fillStyle=n?'#ffd46b':'#8c8f9e';for(let a=0;a<4;a++)for(let b=0;b<h/34-1;b++)if((a*7+b*5+i*3)%4)x.fillRect(X+14+a*24,734-h+b*34,12,17)}}];
+ for(let i=0;i<Math.min(3,T.length);i++){const c=document.createElement('canvas');c.width=1280;c.height=720;P[i](c.getContext('2d'));scenes.push(await toScene(await new Promise(r=>c.toBlob(r)),T[i]))}sample=true}
+(async()=>{loadVoices();if(synth)synth.onvoiceschanged=loadVoices;if(!await load())await demo();size();loadVoices();render();document.fonts?.load('700 40px "Noto Sans TC"',scenes.map(s=>s.text).join('')).then(()=>{if(!busy)draw()}).catch(()=>{})})();
+addEventListener('pagehide',halt);
+}
+</script>
+</body>
+</html>
